@@ -51,18 +51,45 @@ release_os_arch() {
   echo "$os $arch"
 }
 
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1"
+  else
+    shasum -a 256 "$1"
+  fi | awk '{print $1}'
+}
+
+# Checks $file against the entry for $asset in the release's checksums.txt contents.
+# The corrupt file is removed on mismatch so a retry does not resume onto it (curl -C -).
+verify_checksum() {
+  local file="$1" asset="$2" checksums="$3" expected actual
+  expected=$(awk -v a="$asset" '$2 == a {print $1}' <<<"$checksums")
+  [ -n "$expected" ] || fail "No checksum found for $asset in checksums.txt"
+
+  actual=$(sha256_of "$file")
+  if [ "$actual" != "$expected" ]; then
+    rm -f "$file"
+    fail "Checksum mismatch for $asset: expected $expected, got $actual"
+  fi
+}
+
 download_release() {
-  local version filename url os arch
+  local version filename base asset os arch checksums
   version="$1"
   filename="$2"
 
   read -r os arch <<<"$(release_os_arch "$version")"
 
-  # TODO: add a check of the signature
-  url="$GH_REPO/releases/download/v${version}/okta-aws-cli_${version}_${os}_${arch}.tar.gz"
+  # Upstream publishes SHA-256 checksums but no detached signatures, so only checksums are verified.
+  base="$GH_REPO/releases/download/v${version}"
+  asset="okta-aws-cli_${version}_${os}_${arch}.tar.gz"
 
   echo "* Downloading $TOOL_NAME release $version..."
-  curl "${curl_opts[@]}" -o "$filename" -C - "$url" || fail "Could not download $url"
+  curl "${curl_opts[@]}" -o "$filename" -C - "$base/$asset" || fail "Could not download $base/$asset"
+
+  checksums=$(curl "${curl_opts[@]}" "$base/checksums.txt") || fail "Could not download $base/checksums.txt"
+  verify_checksum "$filename" "$asset" "$checksums"
+  echo "* Checksum verified for $asset"
 }
 
 install_version() {
