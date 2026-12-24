@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/bennythejudge/asdf-plugin-okta-aws-cli/compare/v1.0.2...v1.1.0) (2026-12-24)
+
+
+### Features
+
+* verify release SHA-256 checksums on download ([#58](https://github.com/bennythejudge/asdf-plugin-okta-aws-cli/issues/58)) ([876e2e1](https://github.com/bennythejudge/asdf-plugin-okta-aws-cli/commit/876e2e1dbfbfdaac8c2933996360d2f763b295eb))
+
 ## [1.0.2](https://github.com/bennythejudge/asdf-plugin-okta-aws-cli/compare/v1.0.1...v1.0.2) (2026-06-26)
 
 
